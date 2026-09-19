@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>In-Game Configurator</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="hidden">
+    <div class="shell">
+      <div id="scanBanner" class="scan-banner hidden">
+        <div class="scan-banner-copy">
+          <strong id="scanBannerTitle">Loading scripts</strong>
+          <span id="scanBannerMeta">Preparing…</span>
+        </div>
+        <div class="scan-bar scan-bar-lg">
+          <div id="scanBannerFill" class="scan-bar-fill"></div>
+        </div>
+      </div>
+      <section class="workspace">
+        <header class="topbar">
+          <div class="tabs">
+            <button class="tab active" data-mode="easy">Easy</button>
+            <button class="tab" data-mode="advanced">Advanced</button>
+          </div>
+          <div class="file-meta" id="fileMeta">Select a script config</div>
+          <div class="beta-note">Easy Mode UI is in beta and is not perfect. If you have issues, open a ticket.</div>
+          <button class="icon-btn close-btn" id="closeBtn" title="Close">
+            <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" /></svg>
+          </button>
+        </header>
+
+        <div class="status-bar">
+          <svg viewBox="0 0 24 24"><path d="M4 19V5m5 14V9m5 10v-7m5 7V4" /></svg>
+          <span id="fieldCount">Found 0 config fields.</span>
+          <span class="status-sep"></span>
+          <span id="dirtyLabel" class="hidden">Unsaved changes</span>
+        </div>
+
+        <div class="views">
+          <div id="easyView" class="easy-view"></div>
+          <div id="advancedView" class="advanced-view hidden">
+            <div class="editor-wrap">
+              <pre class="line-numbers" id="lineNumbers">1</pre>
+              <div class="code-stack">
+                <pre class="code-highlight" id="codeHighlight" aria-hidden="true"></pre>
+                <textarea id="codeEditor" spellcheck="false" autocomplete="off"></textarea>
+              </div>
+            </div>
+          </div>
+          <div id="emptyView" class="empty-view">
+            <div class="empty-card">
+              <div class="empty-icon">
+                <svg viewBox="0 0 24 24"><path d="M4 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H6a2 2 0 01-2-2V7z" /></svg>
+              </div>
+              <h3>Select a script</h3>
+              <p>Choose a resource on the right, then open a config file to edit values in Easy or Advanced mode.</p>
+            </div>
+          </div>
+        </div>
+
+        <footer class="actionbar">
+          <button class="btn btn-ghost" id="discardBtn" title="Revert this file to the last saved version">Discard</button>
+          <div class="action-right">
+            <button class="btn btn-green" id="saveBtn" title="Write your edits to disk. The script keeps running until you restart it.">Save Changes</button>
+            <button class="btn btn-blue" id="restartBtn" title="Write your edits and restart the script so they go live.">Save &amp; Restart</button>
+          </div>
+        </footer>
+      </section>
+
+      <aside class="explorer">
+        <div class="explorer-head">
+          <h2>SCRIPTS</h2>
+          <button class="icon-btn" id="refreshBtn" title="Refresh">
+            <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.3-5.6M20 4v6h-6" /></svg>
+          </button>
+        </div>
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3-3" /></svg>
+          <input id="searchInput" type="text" placeholder="Search scripts..." />
+        </div>
+        <div id="scanStatus" class="scan-panel hidden">
+          <div class="scan-label">
+            <span id="scanLabel">Scanning scripts…</span>
+            <span id="scanPercent">0%</span>
+          </div>
+          <div class="scan-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="scanBarFill" class="scan-bar-fill"></div>
+          </div>
+        </div>
+        <div class="script-list" id="scriptList"></div>
+      </aside>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <div id="confirmModal" class="confirm-modal hidden">
+    <div class="confirm-card">
+      <p id="confirmText">Discard unsaved changes?</p>
+      <div class="confirm-actions">
+        <button type="button" class="btn btn-ghost" id="confirmNo">Cancel</button>
+        <button type="button" class="btn btn-green" id="confirmYes">Save &amp; Restart</button>
+      </div>
+    </div>
+  </div>
+  <div id="captureHud" class="capture-hud hidden">
+    <div class="capture-card">
+      <strong id="captureTitle">Set position</strong>
+      <p id="captureHint">Walk to the location, then press E to save. Backspace cancels.</p>
+    </div>
+  </div>
+
+  <script src="parser.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
