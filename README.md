@@ -14,8 +14,9 @@ Open a resource, change values in Easy mode (toggles, numbers, coords) or Advanc
 - **Easy** mode for common values (bool, number, string, vector coords)
 - **Advanced** mode for the full file
 - Walk-to-location coord capture
-- **Save Changes** writes the file to disk
-- **Save & Restart** writes the file and restarts that resource so values go live
+- **Save Changes** writes the file and verifies the result
+- **Save & Restart** writes the file, verifies it, and restarts that resource so values go live
+- Optional local Node.js writer service enables cross-resource saves without `add_filesystem_permission` entries
 - Works with ACE, ESX groups, QBCore permissions, and extra identifiers in `config.lua`
 
 ## Install
@@ -28,9 +29,17 @@ ensure ingame_configurator
 add_ace group.admin configeditor.open allow
 ```
 
-3. Make sure your admins are in `group.admin` (txAdmin / QBCore / ESX usually already do this).
-4. Restart the server or `ensure ingame_configurator`.
-5. In game, run `/configeditor`.
+3. To enable saving files in other resources without `add_filesystem_permission`, install the optional external writer:
+   - Install Node.js 18 or newer on the FiveM server host.
+   - From the `ingame_configurator` folder, run `node writer/setup.js` once.
+   - Start it with `node writer/server.js` (or `writer/start.bat` on Windows).
+   - Restart `ingame_configurator` after setup.
+   - Keep the writer bound to `127.0.0.1`; do not expose its port publicly.
+   - Full details: [writer/README.md](writer/README.md).
+
+4. Make sure your admins are in `group.admin` (txAdmin / QBCore / ESX usually already do this).
+5. Restart the server or `ensure ingame_configurator`.
+6. In game, run `/configeditor`.
 
 Optional: add your Rockstar license to `Config.AllowedIdentifiers` in `config.lua` so you can always open it.
 
@@ -40,7 +49,7 @@ Optional: add your Rockstar license to `Config.AllowedIdentifiers` in `config.lu
 2. Wait for the **Loading scripts** bar at the top to finish.
 3. Pick a resource on the right, then open a config file.
 4. Edit in **Easy** or **Advanced**.
-5. **Save Changes** — writes the file. The script keeps the old values in memory until it restarts.
+5. **Save Changes** — writes the file and verifies it. The script keeps the old values in memory until it restarts.
 6. **Save & Restart** — writes the file and restarts that script so the new values apply now.
 7. Close with the X, Escape, or `/configeditor` again.
 
@@ -70,10 +79,14 @@ Edit `config.lua` if you need to tighten or widen that.
 | `Config.ProtectedRestarts` | Can save, cannot live-restart |
 | `Config.MaxFileSize` | Max file size the editor will open |
 
+External writer connection and its server-only token are configured in `server/writer_config.lua`. Run `node writer/setup.js` to generate the token. Never move the token into `config.lua` or `shared_scripts`.
+
 ## Notes
 
 - Easy mode is best-effort. If a file does not parse, use **Advanced**.
 - Saving without restart updates the file on disk only.
+- Without the external writer, FiveM may block writes to other resources because of its sandbox. Same-resource writes still use `SaveResourceFile`.
+- The external writer only edits existing allowed config files, verifies each write, and does not require `add_filesystem_permission` entries.
 - Do not restart core resources from this menu (mysql, voice, ox_lib).
 - This is not a replacement for source control. Keep backups.
 

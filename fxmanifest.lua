@@ -5,7 +5,7 @@ lua54 'yes'
 name 'ingame_configurator'
 author 'In-Game Configurator'
 description 'Admin-only in-game script configuration editor for FiveM'
-version '1.1.0'
+version '1.2.0'
 license 'proprietary'
 
 ui_page 'html/index.html'
@@ -19,6 +19,7 @@ client_scripts {
 }
 
 server_scripts {
+    'server/writer_config.lua',
     'server/main.lua'
 }
 

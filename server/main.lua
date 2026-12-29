@@ -442,6 +442,58 @@ local function beginScan(src)
     end)
 end
 
+local function writeViaExternalWriter(res, rel, content)
+    local writer = Config.ExternalWriter
+    local token = Config.ExternalWriterToken
+    if not writer or writer.Enabled ~= true then
+        return false, 'Cross-resource writing is blocked by the FiveM sandbox. Enable the external writer to save this file without filesystem permissions.'
+    end
+    if type(writer.Url) ~= 'string' or writer.Url == '' or type(token) ~= 'string' or token == '' then
+        return false, 'External writer is not configured. Run node writer/setup.js and configure the writer service.'
+    end
+
+    local root = GetResourcePath(res)
+    if not root or root == '' then
+        return false, 'Could not resolve the target resource directory.'
+    end
+
+    local request = promise.new()
+    local settled = false
+    local timeoutMs = tonumber(writer.TimeoutMs) or 8000
+    SetTimeout(timeoutMs, function()
+        if not settled then
+            settled = true
+            request:resolve({ ok = false, error = 'External writer request timed out.' })
+        end
+    end)
+
+    PerformHttpRequest(writer.Url:gsub('/+$', '') .. '/v1/write', function(statusCode, body)
+        if settled then return end
+        settled = true
+        local decoded
+        if type(body) == 'string' and body ~= '' then
+            local ok, value = pcall(json.decode, body)
+            if ok then decoded = value end
+        end
+        if tonumber(statusCode) == 200 and decoded and decoded.ok == true then
+            request:resolve({ ok = true })
+        else
+            local message = decoded and decoded.error or ('External writer returned HTTP ' .. tostring(statusCode))
+            request:resolve({ ok = false, error = message })
+        end
+    end, 'POST', json.encode({
+        resourcePath = root,
+        file = rel,
+        content = content
+    }), {
+        ['Content-Type'] = 'application/json',
+        ['Authorization'] = 'Bearer ' .. token
+    })
+
+    local result = Citizen.Await(request)
+    return result.ok == true, result.error
+end
+
 local function writeFile(res, rel, content)
     rel = normalizePath(rel):gsub('^/', '')
     if not resourceExists(res) or not isAllowedFile(rel) then
@@ -449,27 +501,28 @@ local function writeFile(res, rel, content)
     end
 
     content = content or ''
-    local err
 
-    -- Write the real file on disk first so edits survive a restart.
-    local full = diskPath(res, rel)
-    if full then
-        local file
-        file, err = io.open(full, 'w+b')
-        if file then
-            file:write(content)
-            file:close()
-            pcall(SaveResourceFile, res, rel, content, #content)
+    -- Native writes work for files owned by this resource. Cross-resource writes
+    -- are denied by the FiveM sandbox, so use the optional local writer service.
+    local callOk, saved = pcall(SaveResourceFile, res, rel, content, #content)
+    if callOk and saved == true then
+        local verification = LoadResourceFile(res, rel)
+        if verification == content then
             return true
         end
     end
 
-    local saved = SaveResourceFile(res, rel, content, #content)
-    if saved then
-        return true
+    local writerOk, writerError = writeViaExternalWriter(res, rel, content)
+    if not writerOk then
+        return false, writerError or 'Save failed; the file was not confirmed on disk.'
     end
 
-    return false, err or 'Failed to open file for writing.'
+    local verification = LoadResourceFile(res, rel)
+    if verification ~= content then
+        return false, 'The external writer reported success, but FiveM could not verify the saved file. Check the target file before retrying.'
+    end
+
+    return true
 end
 
 RegisterNetEvent('ingame_configurator:requestOpen', function()
