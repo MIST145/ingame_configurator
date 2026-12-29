@@ -475,7 +475,7 @@ local function writeViaExternalWriter(res, rel, content)
             local ok, value = pcall(json.decode, body)
             if ok then decoded = value end
         end
-        if statusCode == 200 and decoded and decoded.ok == true then
+        if tonumber(statusCode) == 200 and decoded and decoded.ok == true then
             request:resolve({ ok = true })
         else
             local message = decoded and decoded.error or ('External writer returned HTTP ' .. tostring(statusCode))
