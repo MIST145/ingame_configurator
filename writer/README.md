@@ -16,7 +16,7 @@ This small Node.js sidecar allows the in-game editor to save configuration files
 5. Ensure the helper reports that it is listening on `127.0.0.1:30125`.
 6. Restart `ingame_configurator`.
 
-The default resources directory is inferred from the helper location: two levels above `writer/`. If your server uses a non-standard layout, set `FIVEM_RESOURCES_ROOT` in `writer/.env` to the absolute path of the server's resources directory. Keep the helper bound to localhost unless you deliberately configure a private network and firewall.
+The setup script searches upward for the directory named `resources` and stores its absolute path in `writer/.env`. If your server uses a custom directory name, run setup with `FIVEM_RESOURCES_ROOT=/absolute/path/to/resources` set in the environment. Keep the helper bound to localhost unless you deliberately configure a private network and firewall.
 
 ## Security
 
