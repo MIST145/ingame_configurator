@@ -14,10 +14,28 @@ async function main() {
         throw new Error('Could not find Config.ExternalWriterToken in server/writer_config.lua.');
     }
 
+    let resourcesRoot = process.env.FIVEM_RESOURCES_ROOT || '';
+    if (!resourcesRoot) {
+        let current = path.resolve(__dirname);
+        while (true) {
+            if (path.basename(current).toLowerCase() === 'resources') {
+                resourcesRoot = current;
+                break;
+            }
+            const parent = path.dirname(current);
+            if (parent === current) break;
+            current = parent;
+        }
+    }
+    if (!resourcesRoot) {
+        throw new Error('Could not detect the resources directory. Run setup with FIVEM_RESOURCES_ROOT set to its absolute path.');
+    }
+    resourcesRoot = await fs.realpath(resourcesRoot);
+
     const token = crypto.randomBytes(32).toString('hex');
     config = config.replace(/Config\.ExternalWriterToken\s*=\s*['"][^'"]*['"]/, "Config.ExternalWriterToken = '" + token + "'");
     await fs.writeFile(configPath, config, 'utf8');
-    await fs.writeFile(envPath, 'TOKEN=' + token + '\nHOST=127.0.0.1\nPORT=30125\n', { encoding: 'utf8', mode: 0o600 });
+    await fs.writeFile(envPath, 'TOKEN=' + token + '\nHOST=127.0.0.1\nPORT=30125\nFIVEM_RESOURCES_ROOT=' + resourcesRoot + '\n', { encoding: 'utf8', mode: 0o600 });
 
     console.log('External writer credentials generated.');
     console.log('1. Keep writer/.env private; never upload it or share its contents.');
